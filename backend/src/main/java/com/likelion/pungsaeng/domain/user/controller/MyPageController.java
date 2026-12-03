@@ -1,7 +1,9 @@
 package com.likelion.pungsaeng.domain.user.controller;
 
+import com.likelion.pungsaeng.domain.user.dto.MyInfoResponse;
 import com.likelion.pungsaeng.domain.user.dto.MyPrescriptionItem;
 import com.likelion.pungsaeng.domain.user.dto.MyStatisticsResponse;
+import com.likelion.pungsaeng.domain.user.service.MyInfoService;
 import com.likelion.pungsaeng.domain.user.service.MyPrescriptionService;
 import com.likelion.pungsaeng.domain.user.service.MyStatisticsService;
 import com.likelion.pungsaeng.global.common.PageQuery;
@@ -29,8 +31,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MyPageController {
 
+    private final MyInfoService myInfoService;
     private final MyPrescriptionService myPrescriptionService;
     private final MyStatisticsService myStatisticsService;
+
+    @Operation(summary = "내 정보 조회", description = "아이디, 누적 진단 횟수, 현재 칭호, 가입일")
+    @GetMapping
+    public ResponseEntity<ApiResponse<MyInfoResponse>> getMyInfo(
+            @Parameter(hidden = true) @AuthenticationPrincipal Long userId) {
+        MyInfoResponse response = myInfoService.getMyInfo(userId);
+        return ResponseEntity.ok(ApiResponse.success("S200", "내 정보 조회가 성공적으로 완료되었습니다.", response));
+    }
 
     @Operation(summary = "과거 처방 목록 조회", description = "최신순 페이징 (page 0부터, size 1~50, 기본 10)")
     @GetMapping("/prescriptions")
