@@ -49,8 +49,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
                @Param("newTokenHash") String newTokenHash,
                @Param("newExpiresAt") LocalDateTime newExpiresAt);
 
-    // 강제 로그아웃 (재사용 감지, 만료) - 로그아웃 API 에서도 사용 가능
+    // 강제 로그아웃 (재사용 감지, 만료)
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from RefreshToken r where r.user.id = :userId")
     int deleteByUserId(@Param("userId") Long userId);
+
+    // 로그아웃 - 쿠키로 받은 토큰의 해시로 삭제 (토큰이 만료됐거나 이미 없어도 문제없음)
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from RefreshToken r where r.tokenHash = :tokenHash")
+    int deleteByTokenHash(@Param("tokenHash") String tokenHash);
 }

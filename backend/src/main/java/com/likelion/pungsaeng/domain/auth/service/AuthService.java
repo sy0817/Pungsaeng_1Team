@@ -136,6 +136,23 @@ public class AuthService {
         return loginResult(user, newAccessToken, newRefreshToken);
     }
 
+    /**
+     * 로그아웃 - 쿠키의 Refresh Token 을 DB 에서 지운다. 이후 그 토큰으로는 재발급할 수 없다.
+     *
+     * - Access Token 없이도 호출할 수 있다 (만료된 상태로 로그아웃하는 경우)
+     * - 토큰 서명·만료는 검사하지 않고 해시로만 지운다: 만료된 토큰이어도 로그아웃은 되어야 하고,
+     *   해시가 일치하는 행만 지우므로 다른 사람의 세션에는 영향이 없다
+     * - 쿠키가 없거나 이미 지워진 토큰이어도 성공으로 처리한다 (여러 번 눌러도 같은 결과)
+     * - 이미 발급된 Access Token 은 서버에 저장하지 않는 방식이라 만료(최대 30분)까지 유효하다 -> 프론트가 즉시 버린다
+     */
+    @Transactional
+    public void logout(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
+        refreshTokenRepository.deleteByTokenHash(JwtUtil.hashToken(refreshToken));
+    }
+
     private CustomException forceLogout(Long userId, ErrorCode errorCode) {
         refreshTokenRepository.deleteByUserId(userId);
         return new CustomException(errorCode);
