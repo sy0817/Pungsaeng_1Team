@@ -13,7 +13,8 @@
 
 // [import] 다른 파일에 있는 함수/컴포넌트를 이 파일에서 쓰겠다고 가져오는 줄
 //   "../../" 는 폴더 두 칸 위로 올라간다는 뜻 (pages/Prescription/ -> pages/ -> src/)
-import { useEffect, useState } from "react"; // useState: 화면이 기억하는 값, useEffect: 화면이 열릴 때 실행할 코드
+import { useEffect, useRef, useState } from "react"; // useState: 화면이 기억하는 값, useEffect: 화면이 열릴 때 실행할 코드, useRef: 화면 요소를 가리키는 손잡이
+import { toPng } from "html-to-image"; // 화면 요소를 PNG 이미지로 바꿔 주는 라이브러리 (처방전 저장)
 import { useLocation, useNavigate, useParams } from "react-router-dom"; // 주소/페이지 이동 관련 도구
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
@@ -95,10 +96,28 @@ function Prescription() {
   // 처방전이 있으면 화면용 모양으로 바꾸고, 없으면 null (아래에서 안내 화면을 보여줌)
   const data = source ? toViewModel(source) : null;
 
-  // 처방전 저장: 브라우저 인쇄 창을 열어 "PDF로 저장" 으로 저장한다 (설치할 라이브러리 없음)
-  //   인쇄할 때는 헤더/푸터/버튼(className="no-print")을 숨기고 배경색을 그대로 출력 (index.css 의 @media print 참고)
-  const handleSave = () => {
-    window.print();
+  // 처방전 저장: 처방전 영역(captureRef)을 PNG 이미지 1장으로 만들어 바로 다운로드한다 (html-to-image 라이브러리)
+  //   버튼 영역(className="no-print")은 이미지에서 뺀다
+  const captureRef = useRef(null);
+  const [saving, setSaving] = useState(false);
+  const handleSave = async () => {
+    if (!captureRef.current || saving) return;
+    setSaving(true);
+    try {
+      const dataUrl = await toPng(captureRef.current, {
+        backgroundColor: "#141029", // 페이지 배경색 (투명하게 저장되지 않게)
+        pixelRatio: 2, // 2배 해상도로 선명하게
+        filter: (node) => !node.classList?.contains("no-print"),
+      });
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `처방전_${data.keyword}.png`; // 저장될 파일 이름
+      link.click();
+    } catch {
+      window.alert("처방전 이미지를 저장하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -109,8 +128,9 @@ function Prescription() {
           <Header />
         </div>
 
-        {/* 본문 */}
+        {/* 본문 (처방전 저장 시 이 영역이 이미지가 됨) */}
         <div
+          ref={captureRef}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -137,6 +157,7 @@ function Prescription() {
 
               <div className="no-print">
                 <Prescription_Toolbar
+                  saving={saving}
                   onSave={handleSave}
                   onRetry={() => navigate("/check")}
                   onMypage={() => navigate("/mypage")}
