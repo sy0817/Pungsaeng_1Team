@@ -73,19 +73,3 @@ h2 {
   font-weight: 500;
   margin: 0;
 }
-/* 처방전 저장(인쇄 -> PDF로 저장) 화면 */
-@media print {
-  @page {
-    size: A4 landscape;
-    margin: 8mm;
-  }
-  /* 어두운 배경색이 빠지지 않고 화면 그대로 출력되게 */
-  * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  /* 헤더, 푸터, 버튼처럼 저장할 필요 없는 부분 숨김 */
-  .no-print {
-    display: none !important;
-  }
-}
