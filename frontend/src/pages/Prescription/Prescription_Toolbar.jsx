@@ -17,7 +17,7 @@ function Prescription_Toolbar({ onSave, onRetry, onMypage }) {
       }}
     >
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: "8px" }}>
-        <Button type="primary" label="처방전 이미지 저장 (PNG)" onClick={onSave} />
+        <Button type="primary" label="처방전 저장 (PDF)" onClick={onSave} />
         <Button type="link" label="다시 진단받기" onClick={onRetry} />
         <Button type="link" label="마이페이지로 이동" icon={<ProfileIcon />} onClick={onMypage} />
       </div>
