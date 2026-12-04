@@ -17,11 +17,12 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: proxyTarget,
           changeOrigin: true,
-          // 백엔드 CORS 에는 http://localhost:5173 만 등록돼 있다.
-          // 5173 이 이미 사용 중이라 5174 등 다른 포트로 뜨거나 127.0.0.1 로 접속해도 막히지 않도록 Origin 을 맞춰서 보낸다.
+          // 백엔드로 넘길 때 Origin 헤더를 뺀다.
+          // 백엔드 CORS 허용 목록(CORS_ALLOWED_ORIGINS)에 localhost 가 없거나 포트가 달라도(5174 ...) 로컬 개발이 막히지 않게 하기 위함.
+          // 프록시는 내 컴퓨터에서 서버로 직접 보내는 요청이라 CORS 검사가 필요 없다. (배포 환경에는 영향 없음)
           configure: (proxy) => {
             proxy.on('proxyReq', (proxyReq) => {
-              if (proxyReq.getHeader('origin')) proxyReq.setHeader('origin', 'http://localhost:5173')
+              proxyReq.removeHeader('origin')
             })
           },
         },
