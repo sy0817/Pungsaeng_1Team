@@ -57,17 +57,24 @@ function Header() {
   const userId = getUserId();
 
   const handleLogout = async () => {
-    // ───────── 로그아웃 API 연결 (고1 담당) ─────────
-    // 1) src/api/auth.js 의 logout 주석을 먼저 푼다.
-    // 2) 맨 위에 아래 import 를 추가한다.
-    //      import { logout } from "../api/auth";
-    // 3) 아래 try/catch 주석을 푼다. (서버 호출이 실패해도 화면에서는 로그아웃 되도록 catch 는 비워 둠)
+    // ───────── 로그아웃 API 연결 (현아) ─────────
+    // 1) src/api/auth.js 의 logout 함수를 먼저 완성한다.
+    // 2) 이 파일 맨 위에 logout 함수를 가져오는 import 한 줄을 직접 쓴다.
+    //    힌트: 바로 위 줄의 `import { getUserId, clearSession } from "../utils/auth";` 와 같은 모양,
+    //          파일 위치는 "../api/auth"
+    // 3) 아래 try/catch 의 ____ 에 서버로 로그아웃을 요청하는 코드를 직접 쓴다.
+    //    힌트: logout 은 async 함수라 앞에 await 를 붙여야 끝날 때까지 기다려요.
+    //          (Login.jsx 의 handleLogin 안 `await login(...)` 부분 참고)
+    //    서버 요청이 실패해도 화면에서는 로그아웃 되어야 하므로 catch 는 비워 둬요.
     //
     // try {
-    //   await logout();
+    //   ____
     // } catch {
     //   // 실패해도 아래 정리 코드는 계속 실행
     // }
+    //
+    // 4) 확인: 로그아웃 → 로그인 화면으로 이동 → 주소창에 /mypage 입력 → 다시 로그인 화면으로 가면 성공
+    //    (브라우저 F12 → Network 탭에서 logout 요청이 200 인지도 확인)
     // ────────────────────────────────────────────────
 
     clearSession();

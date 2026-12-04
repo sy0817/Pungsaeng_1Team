@@ -17,18 +17,18 @@ const PAGE_SIZE = 3; // 과거 처방전은 한 페이지에 3건
 const blur = (style) => ({ position: "absolute", borderRadius: "9999px", pointerEvents: "none", ...style });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// [고1 담당] 내 정보 조회 API 연결 - 아래 순서대로 주석을 풀면 돼요.
+// [다현] 내 정보 조회 API 연결 - 지우는 코드 없이 빈칸(____)만 채우면 돼요.
 //
-// 프로필 배너의 "풍생고 2학년 3반", "이과 트랙" 칩은 내 정보 조회 API 로 받은 값으로 채워요.
-// (값이 없으면 칩이 자동으로 숨겨져요)
+// 프로필 배너의 "○○ 아키타입" 칭호를 서버의 최신 칭호로 보여주는 작업이에요.
+// 지금은 로그인할 때 받은 칭호라서, 진단을 더 해서 칭호가 올라가도 다시 로그인하기 전까지 그대로예요.
+// (저장할 칸 myInfo 와 화면에 칭호를 넣는 코드는 이미 만들어 둠)
 //
-// 1) src/api/users.js 의 getMyInfo 주석을 풀고 URL 을 명세서에 맞게 고친다.
-// 2) 이 파일 맨 위 import 에 아래 한 줄을 추가한다.
-//      import { getMyInfo } from "../../api/users";
-// 3) 아래 [A] 블록(useState + useEffect)의 주석을 푼다.
-// 4) 응답의 필드 이름에 맞게 src/pages/Mypage/mypageMapper.js 의 toProfile 안
-//    myInfo?.classInfo / myInfo?.track 이름만 고친다. (예: myInfo?.grade, myInfo?.className ...)
-// 5) 아래 [B] 의 `const myInfo = null;` 줄을 지운다. ([A]에서 만든 useState 의 myInfo 를 쓰기 때문)
+// 1) src/api/users.js 의 getMyInfo 함수를 먼저 완성한다.
+// 2) 이 파일 맨 위에 getMyInfo 를 가져오는 import 한 줄을 직접 쓴다.
+//    힌트: 위쪽 `import { deletePrescription } from "../../api/prescriptions";` 와 같은 모양, 파일 위치는 "../../api/users"
+// 3) 아래 [내 정보 조회] 블록의 주석을 풀고 ____ 두 군데를 채운다.
+// 4) 확인: 마이페이지 프로필의 칭호가 나오고, F12 → Network 탭에서 me 요청이 200 이면 성공
+//    (진단을 5번 하면 "새내기 수험생" → "성실한 탐구자" 로 바로 바뀌어요)
 // ─────────────────────────────────────────────────────────────────────────────
 
 function Mypage() {
@@ -42,16 +42,14 @@ function Mypage() {
   const [reloadKey, setReloadKey] = useState(0); // 삭제 후 다시 불러올 때 올림
   const [error, setError] = useState("");
 
-  // [A] 내 정보 조회 API 연결 (고1 담당)
-  // const [myInfo, setMyInfo] = useState(null);
+  const [myInfo, setMyInfo] = useState(null); // 서버에서 불러온 내 정보
+
+  // [내 정보 조회] 주석을 풀고 ____ 를 채우세요
   // useEffect(() => {
-  //   getMyInfo()
-  //     .then(setMyInfo)
+  //   ____()                                 // ① 내 정보를 불러오는 함수 이름
+  //     .then((data) => ____(data))          // ② 받은 값을 myInfo 에 저장하는 함수 이름 (위 useState 참고)
   //     .catch(() => {}); // 실패해도 마이페이지의 나머지는 그대로 보여줌
   // }, []);
-
-  // [B] 내 정보 조회 API 연결 전: 항상 비어 있음 -> [A] 를 풀면 이 줄을 지운다
-  const myInfo = null;
 
   // 통계 (삭제하면 다시 불러옴)
   useEffect(() => {
@@ -94,7 +92,7 @@ function Mypage() {
   };
 
   const profile = toProfile({
-    title: getUserTitle(),
+    title: myInfo?.title ?? getUserTitle(), // 내 정보가 있으면 서버의 최신 칭호, 없으면 로그인 때 받은 칭호
     myInfo,
     lastDiagnosis: lastDiagnosis ? lastDiagnosis.slice(0, 10).replaceAll("-", ".") : "",
   });

@@ -21,13 +21,20 @@ export const getMyPrescriptions = async ({ page = 0, size = 3 } = {}) => {
   return res.data.data;
 };
 
-// ───────── 아직 연동 안 함: "내 정보 조회 API" 담당자가 채우는 부분 ─────────
+// ───────── 아직 연동 안 함: "내 정보 조회 API" 담당자(다현)가 채우는 부분 ─────────
 //
-// 1) 백엔드에 내 정보 조회 API 가 배포되면 아래 주석을 풀고, 주소(URL)만 실제 명세서에 맞게 고치세요.
+// 1) Swagger 에서 "내 정보 조회" API 를 찾아 메서드와 주소(URL)를 확인하세요.
+//    (Swagger: https://pungsaeng.duckdns.org/swagger-ui/index.html → 마이페이지 항목)
+//
+// 2) 아래 주석을 풀고 ____ 세 군데를 채우세요.
+//    - ① 메서드 이름을 소문자로 (예: get, post, delete)
+//    - ② 주소 (예: "/api/v1/users/...")
+//    - ③ 서버 응답은 { code, message, data, ... } 모양이에요. 내 정보가 들어 있는 칸 이름은?
+//    힌트: 바로 위 getMyStatistics 가 거의 같은 모양이에요.
 //
 // export const getMyInfo = async () => {
-//   const res = await api.get("/api/v1/users/me"); // ← 명세서의 URL 로 수정
-//   return res.data.data;
+//   const res = await api.____("____");   // ①, ②
+//   return res.data.____;                 // ③
 // };
 //
-// 2) 그 다음 src/pages/Mypage/Mypage.jsx 의 "내 정보 조회 API 연결" 주석을 따라가세요.
+// 3) 그 다음 src/pages/Mypage/Mypage.jsx 의 "내 정보 조회 API 연결" 주석을 따라가세요.

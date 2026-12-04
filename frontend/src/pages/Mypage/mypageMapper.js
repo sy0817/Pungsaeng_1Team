@@ -41,9 +41,10 @@ const ARCANA_COLORS = [
 export const formatDate = (iso) => (iso ? iso.slice(0, 10).replaceAll("-", ".") : "");
 
 // 상단 프로필 배너
-// title: 로그인 응답의 칭호, myInfo: (고1 담당) 내 정보 조회 API 응답, lastDiagnosis: 가장 최근 처방 날짜
+// title: 칭호, myInfo: 내 정보 조회 API 응답, lastDiagnosis: 가장 최근 처방 날짜
+// 반/트랙은 지금 백엔드 응답에 없어서 칩이 숨겨져 있음 (백엔드에 필드가 생기면 이름만 맞추면 됨)
 export const toProfile = ({ title, myInfo, lastDiagnosis }) => ({
-  classInfo: myInfo?.classInfo ?? "", // 예) "풍생고 2학년 3반" - 내 정보 조회 API 연결 후 채워짐
+  classInfo: myInfo?.classInfo ?? "", // 예) "풍생고 2학년 3반"
   track: myInfo?.track ?? "", // 예) "이과 트랙"
   archetype: title ? `${title} 아키타입` : "새내기 수험생 아키타입",
   lastDiagnosis,

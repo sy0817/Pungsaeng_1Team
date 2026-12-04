@@ -1,4 +1,5 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import Prescription_Intro from "./Prescription_Intro";
@@ -8,23 +9,21 @@ import Prescription_Plan from "./Prescription_Plan";
 import Prescription_Toolbar from "./Prescription_Toolbar";
 import { toViewModel } from "./prescriptionMapper";
 import { getUserId } from "../../utils/auth";
+import { getErrorMessage } from "../../api/client";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// [고1 담당] 처방 결과 조회 API 연결 - 아래 순서대로 주석을 풀면 돼요.
+// [가현] 처방 결과 조회 API 연결 - 지우는 코드 없이 빈칸(____)만 채우면 돼요.
 //
 // 지금은 "타로 카드 선택 -> 처방전 보러 가기" 로 들어왔을 때만 보여줘요. (그때 받은 처방전을 location.state 로 넘겨 받음)
 // 주소창에 /prescription/12 처럼 직접 들어오거나 마이페이지 "상세보기"로 들어오면
 // state 가 없어서 빈 화면 안내가 나와요. 그때 서버에서 처방전을 불러오도록 만드는 작업이에요.
+// (저장할 칸 fetched, 불러오는 중 loading, 에러 문구 loadError 와 화면 표시는 이미 만들어 둠)
 //
-// 1) src/api/prescriptions.js 의 getPrescription 주석을 풀고 URL 을 명세서에 맞게 고친다.
-// 2) 이 파일 맨 위 import 를 아래처럼 바꾼다.
-//      import { useEffect, useState } from "react";
-//      import { useLocation, useNavigate, useParams } from "react-router-dom";
-//      import { getPrescription } from "../../api/prescriptions";
-//      import { getErrorMessage } from "../../api/client";
-// 3) 아래 [A] 블록 주석을 푼다. (함수 안, const location 아래)
-// 4) [B] 한 줄(const source = ...)을 주석 처리하고, 대신 [C] 한 줄 주석을 푼다.
-// 5) 불러오는 중/에러 문구가 필요하면 loading, loadError 를 화면에 보여준다. (Prescription_Empty 에 message 로 넘기면 편해요)
+// 1) src/api/prescriptions.js 의 getPrescription 함수를 먼저 완성한다.
+// 2) 이 파일 맨 위에 getPrescription 을 가져오는 import 한 줄을 직접 쓴다.
+//    힌트: 바로 위 줄 `import { getErrorMessage } from "../../api/client";` 와 같은 모양, 파일 위치는 "../../api/prescriptions"
+// 3) 아래 [처방 결과 조회] 블록의 주석을 풀고 ____ 세 군데를 채운다.
+// 4) 확인: 마이페이지 "상세보기" 클릭 또는 처방전 화면에서 새로고침 → 처방전이 그대로 보이면 성공
 // ─────────────────────────────────────────────────────────────────────────────
 
 // 처방전을 보여줄 수 없을 때의 안내 화면
@@ -60,24 +59,23 @@ function Prescription() {
   const location = useLocation();
   const userId = getUserId() || "게스트";
 
-  // [A] 처방 결과 조회 API 연결 (고1 담당)
-  // const { prescriptionId } = useParams();
-  // const [fetched, setFetched] = useState(null);
-  // const [loading, setLoading] = useState(false);
-  // const [loadError, setLoadError] = useState("");
+  const { prescriptionId } = useParams(); // 주소 /prescription/12 의 12
+  const [fetched, setFetched] = useState(null); // 서버에서 불러온 처방전
+  const [loading, setLoading] = useState(false); // 불러오는 중인지
+  const [loadError, setLoadError] = useState(""); // 불러오기 실패 문구
+
+  // [처방 결과 조회] 주석을 풀고 ____ 를 채우세요
   // useEffect(() => {
   //   if (location.state?.prescription || !prescriptionId) return; // 이미 받아 온 처방전이 있으면 호출 안 함
   //   setLoading(true);
-  //   getPrescription(prescriptionId)
-  //     .then(setFetched)
+  //   ____(prescriptionId)                   // ① 처방전 1개를 불러오는 함수 이름
+  //     .then((data) => ____(data))          // ② 받은 처방전을 fetched 에 저장하는 함수 이름 (위 useState 참고)
   //     .catch((e) => setLoadError(getErrorMessage(e, "처방전을 불러오지 못했어요.")))
-  //     .finally(() => setLoading(false));
+  //     .finally(() => ____(false));         // ③ 다 끝났으니 loading 을 끄는 함수 이름
   // }, [prescriptionId, location.state]);
 
-  // [B] 지금: 처방전 생성 직후 넘어온 값만 사용
-  const source = location.state?.prescription ?? null;
-  // [C] 조회 API 연결 후: 위 [B] 대신 이 줄을 사용
-  // const source = location.state?.prescription ?? fetched;
+  // 생성 직후 넘어온 처방전이 있으면 그걸, 없으면 서버에서 불러온 처방전을 사용
+  const source = location.state?.prescription ?? fetched;
 
   const data = source ? toViewModel(source) : null;
 
@@ -125,7 +123,7 @@ function Prescription() {
               />
             </>
           ) : (
-            <Prescription_Empty message="표시할 처방전이 없어요. 고민 진단부터 시작해 주세요." onCheck={() => navigate("/check")} />
+            <Prescription_Empty message={loading ? "처방전을 불러오는 중이에요..." : loadError || "표시할 처방전이 없어요. 고민 진단부터 시작해 주세요."} onCheck={() => navigate("/check")} />
           )}
         </div>
       </div>
