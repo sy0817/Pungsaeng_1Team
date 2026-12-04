@@ -1,32 +1,34 @@
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+// ─────────────────────────────────────────────────────────────────────────────
+// [가현] 처방전 페이지 + 처방 결과 조회 API 연결
+//
+// 이 페이지에 들어오는 길은 두 가지예요.
+//   1) 타로 카드 선택 -> "처방전 보러 가기"
+//      : 타로 페이지가 방금 만든 처방전을 location.state 에 담아서 넘겨줘요. -> 서버에 다시 물어볼 필요 없음
+//   2) 마이페이지 "상세보기" 클릭, 주소창에 /prescription/12 직접 입력, 새로고침
+//      : 넘겨받은 처방전이 없어요. -> 주소의 번호(12)로 서버에 "12번 처방전 줘" 라고 요청해서 받아 와요.
+//
+// 서버 요청 함수(getPrescription)는 src/api/prescriptions.js 에 있어요.
+//   GET /api/v1/prescriptions/{prescriptionId}  ->  응답의 data 칸에 처방전 내용이 들어 있음
+// ─────────────────────────────────────────────────────────────────────────────
+
+// [import] 다른 파일에 있는 함수/컴포넌트를 이 파일에서 쓰겠다고 가져오는 줄
+//   "../../" 는 폴더 두 칸 위로 올라간다는 뜻 (pages/Prescription/ -> pages/ -> src/)
+import { useEffect, useState } from "react"; // useState: 화면이 기억하는 값, useEffect: 화면이 열릴 때 실행할 코드
+import { useLocation, useNavigate, useParams } from "react-router-dom"; // 주소/페이지 이동 관련 도구
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
-import Prescription_Intro from "./Prescription_Intro";
+import Prescription_Intro from "./Prescription_Intro"; // "./" 는 같은 폴더
 import Prescription_Card from "./Prescription_Card";
 import Prescription_Summary from "./Prescription_Summary";
 import Prescription_Plan from "./Prescription_Plan";
 import Prescription_Toolbar from "./Prescription_Toolbar";
-import { toViewModel } from "./prescriptionMapper";
-import { getUserId } from "../../utils/auth";
-import { getErrorMessage } from "../../api/client";
+import { toViewModel } from "./prescriptionMapper"; // 서버 응답을 화면에서 쓰기 좋은 모양으로 바꿔 주는 함수
+import { getUserId } from "../../utils/auth"; // 로그인한 아이디
+import { getErrorMessage } from "../../api/client"; // 에러가 났을 때 보여줄 문구를 뽑아 주는 함수
+import { getPrescription } from "../../api/prescriptions"; // [가현] 처방전 1개를 서버에서 불러오는 함수
 
-// ─────────────────────────────────────────────────────────────────────────────
-// [가현] 처방 결과 조회 API 연결 - 지우는 코드 없이 빈칸(____)만 채우면 돼요.
-//
-// 지금은 "타로 카드 선택 -> 처방전 보러 가기" 로 들어왔을 때만 보여줘요. (그때 받은 처방전을 location.state 로 넘겨 받음)
-// 주소창에 /prescription/12 처럼 직접 들어오거나 마이페이지 "상세보기"로 들어오면
-// state 가 없어서 빈 화면 안내가 나와요. 그때 서버에서 처방전을 불러오도록 만드는 작업이에요.
-// (저장할 칸 fetched, 불러오는 중 loading, 에러 문구 loadError 와 화면 표시는 이미 만들어 둠)
-//
-// 1) src/api/prescriptions.js 의 getPrescription 함수를 먼저 완성한다.
-// 2) 이 파일 맨 위에 getPrescription 을 가져오는 import 한 줄을 직접 쓴다.
-//    힌트: 바로 위 줄 `import { getErrorMessage } from "../../api/client";` 와 같은 모양, 파일 위치는 "../../api/prescriptions"
-// 3) 아래 [처방 결과 조회] 블록의 주석을 풀고 ____ 세 군데를 채운다.
-// 4) 확인: 마이페이지 "상세보기" 클릭 또는 처방전 화면에서 새로고침 → 처방전이 그대로 보이면 성공
-// ─────────────────────────────────────────────────────────────────────────────
-
-// 처방전을 보여줄 수 없을 때의 안내 화면
+// 처방전을 보여줄 수 없을 때(불러오는 중 / 실패 / 처방전 없음) 나오는 안내 화면
+// message: 화면에 보여줄 문구, onCheck: "고민 진단하러 가기" 버튼을 눌렀을 때 실행할 함수
 function Prescription_Empty({ message, onCheck }) {
   return (
     <div
@@ -55,28 +57,42 @@ function Prescription_Empty({ message, onCheck }) {
 }
 
 function Prescription() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const userId = getUserId() || "게스트";
+  const navigate = useNavigate(); // 다른 페이지로 이동할 때 쓰는 함수 (예: navigate("/mypage"))
+  const location = useLocation(); // 지금 주소 정보. 이전 페이지가 넘겨준 값은 location.state 에 들어 있음
+  const userId = getUserId() || "게스트"; // 로그인 아이디가 없으면 "게스트"
 
-  const { prescriptionId } = useParams(); // 주소 /prescription/12 의 12
-  const [fetched, setFetched] = useState(null); // 서버에서 불러온 처방전
-  const [loading, setLoading] = useState(false); // 불러오는 중인지
-  const [loadError, setLoadError] = useState(""); // 불러오기 실패 문구
+  // [useParams] 주소에서 번호를 꺼낸다. /prescription/12 로 들어오면 prescriptionId 는 "12"
+  //   (App.jsx 에서 경로를 "/prescription/:prescriptionId" 로 정해 둬서 이 이름으로 꺼낼 수 있음)
+  const { prescriptionId } = useParams();
 
-  // [처방 결과 조회] 주석을 풀고 ____ 를 채우세요
-  // useEffect(() => {
-  //   if (location.state?.prescription || !prescriptionId) return; // 이미 받아 온 처방전이 있으면 호출 안 함
-  //   setLoading(true);
-  //   ____(prescriptionId)                   // ① 처방전 1개를 불러오는 함수 이름
-  //     .then((data) => ____(data))          // ② 받은 처방전을 fetched 에 저장하는 함수 이름 (위 useState 참고)
-  //     .catch((e) => setLoadError(getErrorMessage(e, "처방전을 불러오지 못했어요.")))
-  //     .finally(() => ____(false));         // ③ 다 끝났으니 loading 을 끄는 함수 이름
-  // }, [prescriptionId, location.state]);
+  // [useState] 화면이 기억하는 값. 앞은 값, 뒤의 set... 은 값을 바꾸는 함수.
+  //   set... 으로 값을 바꾸면 화면이 자동으로 다시 그려진다.
+  const [fetched, setFetched] = useState(null); // 서버에서 불러온 처방전 (처음엔 없음 = null)
+  const [loading, setLoading] = useState(false); // 지금 불러오는 중인지 (true/false)
+  const [loadError, setLoadError] = useState(""); // 불러오기에 실패했을 때 보여줄 문구
 
-  // 생성 직후 넘어온 처방전이 있으면 그걸, 없으면 서버에서 불러온 처방전을 사용
+  // [useEffect] 화면이 열릴 때 실행되는 코드. 여기서 서버에 처방전을 요청한다.
+  //   맨 끝 [prescriptionId, location.state] 는 "이 값이 바뀌면 다시 실행해" 라는 뜻
+  //   (예: 상세보기로 다른 처방전 번호로 들어오면 다시 불러옴)
+  useEffect(() => {
+    // 이미 넘겨받은 처방전이 있거나, 주소에 번호가 없으면 서버에 물어볼 필요가 없으니 여기서 끝
+    if (location.state?.prescription || !prescriptionId) return;
+
+    setLoading(true); // "불러오는 중" 켜기 -> 화면에 "처방전을 불러오는 중이에요..." 가 보임
+
+    getPrescription(prescriptionId) // 서버에 "이 번호의 처방전 줘" 요청 (답이 올 때까지 시간이 걸림)
+      .then((data) => setFetched(data)) // 성공: 받은 처방전을 fetched 에 저장 -> 화면에 처방전이 그려짐
+      .catch((e) => setLoadError(getErrorMessage(e, "처방전을 불러오지 못했어요."))) // 실패: 에러 문구 저장
+      .finally(() => setLoading(false)); // 성공이든 실패든 마지막에 "불러오는 중" 끄기
+  }, [prescriptionId, location.state]);
+
+  // 보여줄 처방전 고르기
+  //   ?. : 값이 없으면 에러 내지 말고 그냥 비워 둬 (location.state 가 없을 수도 있어서)
+  //   ?? : 앞의 값이 없으면 뒤의 값을 써
+  //   -> 넘겨받은 처방전이 있으면 그걸, 없으면 서버에서 불러온 처방전(fetched)을 사용
   const source = location.state?.prescription ?? fetched;
 
+  // 처방전이 있으면 화면용 모양으로 바꾸고, 없으면 null (아래에서 안내 화면을 보여줌)
   const data = source ? toViewModel(source) : null;
 
   const handleSave = () => {
@@ -102,6 +118,7 @@ function Prescription() {
             padding: "36px 40px",
           }}
         >
+          {/* data ? (A) : (B) -> 처방전이 있으면 A(처방전 화면), 없으면 B(안내 화면) */}
           {data ? (
             <>
               <Prescription_Intro userId={userId} keyword={data.keyword} />
@@ -123,7 +140,11 @@ function Prescription() {
               />
             </>
           ) : (
-            <Prescription_Empty message={loading ? "처방전을 불러오는 중이에요..." : loadError || "표시할 처방전이 없어요. 고민 진단부터 시작해 주세요."} onCheck={() => navigate("/check")} />
+            // 안내 문구 고르기: 불러오는 중이면 "불러오는 중", 실패했으면 에러 문구, 둘 다 아니면 "처방전 없음"
+            <Prescription_Empty
+              message={loading ? "처방전을 불러오는 중이에요..." : loadError || "표시할 처방전이 없어요. 고민 진단부터 시작해 주세요."}
+              onCheck={() => navigate("/check")}
+            />
           )}
         </div>
       </div>

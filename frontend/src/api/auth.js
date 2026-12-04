@@ -23,18 +23,8 @@ export const login = async ({ loginId, password }) => {
   return res.data.data;
 };
 
-// ───────── 아직 연동 안 함: 로그아웃 API 담당자(현아)가 채우는 부분 ─────────
-//
-// 1) Swagger 에서 "로그아웃" API 를 찾아 메서드(GET/POST/DELETE ...)와 주소(URL)를 확인하세요.
-//    (Swagger: https://pungsaeng.duckdns.org/swagger-ui/index.html → Auth 항목)
-//
-// 2) 아래 주석을 풀고 ____ 두 군데를 채우세요.
-//    - 첫 번째 ____ : 메서드 이름을 소문자로 (예: get, post, delete)
-//    - 두 번째 ____ : 주소 (예: "/api/v1/auth/...")
-//    힌트: 바로 위의 login 함수가 같은 모양이에요. 로그아웃은 보낼 값(body)이 없고, 돌려받을 값도 쓰지 않아요.
-//
-// export const logout = async () => {
-//   await api.____("____");
-// };
-//
-// 3) 그 다음 src/components/Header.jsx 의 handleLogout 안에 있는 "로그아웃 API 연결" 주석을 따라가세요.
+// 로그아웃 (현아)
+// 서버의 Refresh Token 을 지우고 쿠키도 지운다. 쿠키가 없어도 200 으로 응답함
+export const logout = async () => {
+  await api.post("/api/v1/auth/logout");
+};
