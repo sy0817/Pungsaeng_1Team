@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
-@Tag(name = "Auth", description = "회원가입 / 로그인 / 토큰 재발급")
+@Tag(name = "Auth", description = "회원가입 / 로그인 / 로그아웃 / 토큰 재발급")
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
@@ -67,6 +67,21 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE,
                         CookieUtil.createRefreshTokenCookie(result.refreshToken(), result.refreshTokenExpirationMs()).toString())
                 .body(ApiResponse.success("S200", "로그인에 성공했습니다.", result.response()));
+    }
+
+    @Operation(summary = "로그아웃",
+            description = """
+                    쿠키(refreshToken)의 Refresh Token 을 서버에서 삭제하고 쿠키도 지운다. Access Token 없이 호출 가능.
+                    쿠키가 없거나 이미 로그아웃된 상태여도 200 (여러 번 호출해도 같은 결과).
+                    이미 발급된 Access Token 은 만료(최대 30분)까지 유효하므로 프론트에서 즉시 버려야 한다.""")
+    @PostMapping("/logout")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @Parameter(hidden = true) @CookieValue(name = CookieUtil.REFRESH_TOKEN_COOKIE, required = false)
+            String refreshToken) {
+        authService.logout(refreshToken);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, CookieUtil.deleteRefreshTokenCookie().toString())
+                .body(ApiResponse.success("S200", "로그아웃되었습니다.", null));
     }
 
     @Operation(summary = "토큰 재발급",

@@ -5,6 +5,7 @@ import com.likelion.pungsaeng.domain.prescription.repository.ConsultationReposit
 import com.likelion.pungsaeng.domain.user.entity.User;
 import com.likelion.pungsaeng.domain.user.repository.UserRepository;
 import com.likelion.pungsaeng.global.util.JwtUtil;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,6 +42,8 @@ class PrescriptionControllerIntegrationTest {
     private ConsultationRepository consultationRepository;
     @Autowired
     private JwtUtil jwtUtil;
+    @Autowired
+    private EntityManager entityManager;
 
     private User me;
     private String myToken;
@@ -148,5 +152,52 @@ class PrescriptionControllerIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("PRESCRIPTION002"));
         assertThat(consultationRepository.findById(id)).isPresent();
+    }
+
+    // ===== 처방 결과 조회 =====
+
+    @Test
+    void 처방_결과_조회는_생성_응답과_같다() throws Exception {
+        String created = create(myToken, VALID_BODY).andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(created, "$.data.prescriptionId")).longValue();
+        entityManager.flush();
+        entityManager.clear();
+
+        String fetched = mockMvc.perform(get("/api/v1/prescriptions/{id}", id).header("Authorization", "Bearer " + myToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("S200"))
+                .andReturn().getResponse().getContentAsString();
+
+        // 실천 지침까지 생성 때와 완전히 같은 결과 (data 전체 비교)
+        Object createdData = JsonPath.read(created, "$.data");
+        Object fetchedData = JsonPath.read(fetched, "$.data");
+        assertThat(fetchedData).isEqualTo(createdData);
+    }
+
+    @Test
+    void 다른_사람_처방전을_조회하면_403() throws Exception {
+        String response = create(myToken, VALID_BODY).andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(response, "$.data.prescriptionId")).longValue();
+
+        mockMvc.perform(get("/api/v1/prescriptions/{id}", id).header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PRESCRIPTION002"));
+    }
+
+    @Test
+    void 없는_처방전을_조회하면_404() throws Exception {
+        mockMvc.perform(get("/api/v1/prescriptions/{id}", Long.MAX_VALUE).header("Authorization", "Bearer " + myToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRESCRIPTION001"));
+    }
+
+    @Test
+    void 처방전_ID_형식이_틀리면_400_토큰이_없으면_401() throws Exception {
+        mockMvc.perform(get("/api/v1/prescriptions/abc").header("Authorization", "Bearer " + myToken))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("prescriptionId"));
+        mockMvc.perform(get("/api/v1/prescriptions/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH002"));
     }
 }

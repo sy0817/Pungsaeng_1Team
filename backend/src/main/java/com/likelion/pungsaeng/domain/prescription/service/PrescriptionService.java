@@ -68,6 +68,14 @@ public class PrescriptionService {
         return prescriptionAssembler.assemble(consultation);
     }
 
+    /**
+     * 처방 결과 조회 - 생성 때와 같은 형식으로 응답한다.
+     * 실천 지침은 처방전 ID 로 고르므로 몇 번을 조회해도 생성 때와 같은 지침이 나온다.
+     */
+    public PrescriptionResponse get(Long userId, Long prescriptionId) {
+        return prescriptionAssembler.assemble(getOwnedConsultation(userId, prescriptionId));
+    }
+
     @Transactional
     public void delete(Long userId, Long prescriptionId) {
         Consultation consultation = getOwnedConsultation(userId, prescriptionId);
