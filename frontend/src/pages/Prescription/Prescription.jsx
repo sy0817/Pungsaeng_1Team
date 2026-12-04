@@ -95,15 +95,17 @@ function Prescription() {
   // 처방전이 있으면 화면용 모양으로 바꾸고, 없으면 null (아래에서 안내 화면을 보여줌)
   const data = source ? toViewModel(source) : null;
 
+  // 처방전 저장: 브라우저 인쇄 창을 열어 "PDF로 저장" 으로 저장한다 (설치할 라이브러리 없음)
+  //   인쇄할 때는 헤더/푸터/버튼(className="no-print")을 숨기고 배경색을 그대로 출력 (index.css 의 @media print 참고)
   const handleSave = () => {
-    // TODO: 처방전 이미지(PNG) 저장 기능 연동
+    window.print();
   };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "56px", width: "100%", minHeight: "100vh", background: "#141029" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", paddingBottom: "219px" }}>
         {/* 헤더 */}
-        <div style={{ width: "100%", maxWidth: "1376px", padding: "20px 40px 0" }}>
+        <div className="no-print" style={{ width: "100%", maxWidth: "1376px", padding: "20px 40px 0" }}>
           <Header />
         </div>
 
@@ -133,11 +135,13 @@ function Prescription() {
                 </div>
               </div>
 
-              <Prescription_Toolbar
-                onSave={handleSave}
-                onRetry={() => navigate("/check")}
-                onMypage={() => navigate("/mypage")}
-              />
+              <div className="no-print">
+                <Prescription_Toolbar
+                  onSave={handleSave}
+                  onRetry={() => navigate("/check")}
+                  onMypage={() => navigate("/mypage")}
+                />
+              </div>
             </>
           ) : (
             // 안내 문구 고르기: 불러오는 중이면 "불러오는 중", 실패했으면 에러 문구, 둘 다 아니면 "처방전 없음"
@@ -149,7 +153,9 @@ function Prescription() {
         </div>
       </div>
 
-      <Footer />
+      <div className="no-print" style={{ width: "100%" }}>
+        <Footer />
+      </div>
     </div>
   );
 }

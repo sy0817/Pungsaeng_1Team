@@ -1,4 +1,5 @@
 import { CARD_IMAGES } from "../Taro/taroData";
+import { pickFallbackGuides } from "./fallbackGuides";
 
 // 실천 지침 태그 색 (순서대로 돌려 씀)
 const TAG_STYLES = [
@@ -12,7 +13,9 @@ const TAG_STYLES = [
  * (처방전 생성 응답과 "처방 결과 조회" 응답이 같은 모양이므로 둘 다 이 함수를 쓰면 된다)
  */
 export const toViewModel = (prescription) => {
-  const { prescriptionId, prescriptionKeyword, card, diagnosisSummary, actionGuides = [] } = prescription;
+  const { prescriptionId, prescriptionKeyword, card, diagnosisSummary } = prescription;
+  // 서버 지침이 없으면(백엔드 지침 데이터가 아직 없음) 고민 키워드에 맞는 프론트 기본 지침으로 채움
+  const actionGuides = prescription.actionGuides?.length ? prescription.actionGuides : pickFallbackGuides(diagnosisSummary.symptoms);
 
   return {
     prescriptionId,
